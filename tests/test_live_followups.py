@@ -64,6 +64,26 @@ class LiveExampleTests(unittest.TestCase):
         self.assertEqual(result["contacts"][0]["name"], "Sam Sample")
 
     @patch("examples.live_followups.HTTPSConnection")
+    @patch("networking.followups.load_workbook")
+    def test_custom_question_rejects_invalid_tool_call_before_workbook_read(self, load_workbook, connect):
+        cases = (
+            ("unknown_tool", {"date": "2026-11-14"}, "UNKNOWN_TOOL"),
+            ("get_followups", {"date": "2026-11-14", "workbook_path": "other.xlsx"}, "INVALID_INPUT"),
+        )
+        for name, arguments, code in cases:
+            with self.subTest(code=code):
+                connect.return_value.getresponse.return_value = completed_response([{
+                    "type": "function_call", "name": name, "arguments": json.dumps(arguments),
+                }])
+                stdout = io.StringIO()
+                with patch.dict(os.environ, {"NETWORKING_WORKBOOK": "original.xlsx"}), redirect_stdout(stdout):
+                    with self.assertRaisesRegex(ValueError, code):
+                        run("test-model", "test-key", "Who is due on November 14, 2026?")
+                    self.assertEqual(os.environ["NETWORKING_WORKBOOK"], "original.xlsx")
+                load_workbook.assert_not_called()
+                self.assertEqual(stdout.getvalue(), "")
+
+    @patch("examples.live_followups.HTTPSConnection")
     def test_blank_question_fails_before_request(self, connect):
         for question in ("", "  "):
             with self.subTest(question=question), self.assertRaisesRegex(ValueError, "nonblank"):
