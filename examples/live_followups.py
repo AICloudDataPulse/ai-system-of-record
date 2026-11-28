@@ -43,7 +43,9 @@ def request_call(model, key, prompt, tool):
     if not isinstance(output, list):
         raise ValueError("OpenAI response is missing its output list.")
     calls = [item for item in output if isinstance(item, dict) and item.get("type") == "function_call"]
-    if len(calls) != 1:
+    if not calls:
+        raise ValueError("No lookup was requested. Try asking who is due on or through a specific date.")
+    if len(calls) > 1:
         raise ValueError("Expected exactly one function call.")
     return calls[0]
 
