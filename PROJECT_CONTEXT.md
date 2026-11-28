@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-26-status`
+**Current documentation branch:** `docs/milestone-27-status`
 **Active feature development:** None; next increment not yet agreed.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–26 completed and merged into `main`.
+**Status:** Milestones 1–27 completed and merged into `main`.
+Milestone 27 verified that the live example rejects invalid tool calls before reading a workbook.
 Milestone 26 added `--question` to the live example. The developer verified a
 custom due-through question on macOS using the temporary fictional workbook.
 Milestone 25 is the first verified live LLM tool call. On macOS, the developer
@@ -119,6 +120,10 @@ Branching strategy: GitHub Flow.
 - `chore/*`: maintenance
 
 Use short-lived branches, meaningful commits, pull requests, and merge completed features into `main`.
+
+The [Protect main ruleset](https://github.com/AICloudDataPulse/ai-system-of-record/rules/28298821) requires a pull request and the
+GitHub Actions check `Tests and synthetic example`. Required approvals are set to zero
+for the solo-maintainer workflow. The ruleset blocks force pushes and branch deletion.
 
 SSH authentication is configured using a dedicated ACDP identity (`github-acdp`).
 
@@ -952,11 +957,26 @@ read-only query used `due_through` with a cutoff of `2026-11-14`. Python
 returned Alex Example (due November 14) and Sam Sample (due November 13)
 from the fictional workbook, for a total of two contacts.
 
+**Milestone 27 — Rejected tool calls in the custom-question example**
+
+[PR #45](https://github.com/AICloudDataPulse/ai-system-of-record/pull/45) added one offline test with two simulated model responses.
+An unknown tool produces `UNKNOWN_TOOL`. A `get_followups` call with an extra
+`workbook_path` argument produces `INVALID_INPUT`. In both cases the test exercises
+the real dispatcher and verifies that the workbook reader is never called, stdout
+is empty, and the original `NETWORKING_WORKBOOK` value is restored.
+
+All 87 tests passed in the development execution environment. The synthetic example
+returned one exact-date contact, two due-through contacts, zero matches, and an
+invalid-date error. [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46166418973) and
+[post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46166769886) passed. The merge commit
+on `main` is `1d2e8e1d33d4edfde5cc27f9d82cf90c92fd6809`.
+Separate macOS validation of this milestone is pending confirmation.
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
 2. Confirm the documentation merge's push-to-main CI run succeeds.
-3. Synchronize local `main` with the merged documentation.
+3. Synchronize local `main` and confirm the Milestone 27 suite and synthetic example on macOS.
 4. Agree on the next small increment before implementation.
 
 No subsequent increment has been agreed or started.
@@ -1008,7 +1028,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–26 are on `main`. Live runs verified both fixed prompts and one
+Milestones 1–27 are on protected `main`. Live runs verified both fixed prompts and one
 custom question against the fictional workbook.
 The personal workbook remains accessible through the deterministic local CLI.
 
