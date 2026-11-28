@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-27-status`
+**Current documentation branch:** `docs/milestone-28-status`
 **Active feature development:** None; next increment not yet agreed.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–27 completed and merged into `main`.
+**Status:** Milestones 1–28 completed and merged into `main`.
+Milestone 28 added date guidance when the model requests no lookup.
 Milestone 27 verified that the live example rejects invalid tool calls before reading a workbook.
 Milestone 26 added `--question` to the live example. The developer verified a
 custom due-through question on macOS using the temporary fictional workbook.
@@ -972,12 +973,27 @@ invalid-date error. [PR validation](https://github.com/AICloudDataPulse/ai-syste
 on `main` is `1d2e8e1d33d4edfde5cc27f9d82cf90c92fd6809`.
 Separate macOS validation of this milestone is pending confirmation.
 
+**Milestone 28 — Date guidance when the model requests no lookup**
+
+When a completed model response contains zero function calls, the live example reports:
+
+> No lookup was requested. Try asking who is due on or through a specific date.
+
+The custom-question test covers both empty output and a message-only response.
+Each case checks the guidance and confirms that the workbook reader was never called.
+A separate test verifies that multiple function calls still raise the existing error.
+
+All 88 offline tests passed in the development environment, and the synthetic example
+produced the four expected outcomes. GitHub Actions passed on the pull request and
+after the merge into `main` at `56d9831`. Separate macOS validation is unconfirmed.
+[PR #47](https://github.com/AICloudDataPulse/ai-system-of-record/pull/47) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46174969890) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46175068400)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
 2. Confirm the documentation merge's push-to-main CI run succeeds.
-3. Synchronize local `main` and confirm the Milestone 27 suite and synthetic example on macOS.
-4. Agree on the next small increment before implementation.
+3. Synchronize local `main` and confirm the 88-test suite and synthetic example on macOS.
+4. Agree on the proposed opt-in, read-only lookup against the configured workbook before implementation.
 
 No subsequent increment has been agreed or started.
 Complete and validate each increment before starting the next.
@@ -997,7 +1013,11 @@ Implement validated changes with backups and explicit authorization.
 
 Milestone 25 verified the first narrow operation with a live model and fictional
 contacts. Milestone 26 extended the live example to a developer-supplied question.
-Natural-language access to the personal workbook remains future work.
+The proposed next feature would let the developer explicitly choose the workbook
+configured through `NETWORKING_WORKBOOK`. Python would continue to select and
+read it locally. First compare natural-language and deterministic CLI results for
+exact-date and due-through queries against a temporary workbook. A separate manual
+comparison on macOS would validate the personal workflow.
 
 **Phase 4 — MCP integration**
 
@@ -1028,7 +1048,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–27 are on protected `main`. Live runs verified both fixed prompts and one
+Milestones 1–28 are on protected `main`. Live runs verified both fixed prompts and one
 custom question against the fictional workbook.
 The personal workbook remains accessible through the deterministic local CLI.
 
