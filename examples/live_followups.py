@@ -1,13 +1,14 @@
-"""Ask a follow-up question or run two fixed checks against a temporary fictional workbook."""
+"""Ask a follow-up question using a fictional workbook by default."""
 
 import argparse
 import json
 import os
+from contextlib import nullcontext
 from http.client import HTTPException, HTTPSConnection
 from pathlib import Path
 
 from examples.followup_response import fictional_workbook
-from networking.followups import dispatch_tool_call
+from networking.followups import dispatch_tool_call, get_workbook_path
 
 
 SCENARIOS = (
@@ -50,9 +51,13 @@ def request_call(model, key, prompt, tool):
     return calls[0]
 
 
-def run(model, key, question=None):
+def run(model, key, question=None, *, configured_workbook=False):
+    if configured_workbook and question is None:
+        raise ValueError("--configured-workbook requires --question.")
     if question is not None and not question.strip():
         raise ValueError("--question requires a nonblank question.")
+    if configured_workbook:
+        get_workbook_path()  # Check local configuration before the billable request.
     path = Path(__file__).resolve().parents[1] / "networking" / "get_followups.tool.json"
     definition = json.loads(path.read_text(encoding="utf-8"))
     tool = {
@@ -67,7 +72,7 @@ def run(model, key, question=None):
             raise ValueError(f"{prompt} Lookup failed ({result['error']['code']}).")
         return result
 
-    with fictional_workbook():
+    with nullcontext() if configured_workbook else fictional_workbook():
         if question is not None:
             result = lookup(question)
             print(json.dumps({"prompt": question, "result": result}, ensure_ascii=False))
@@ -85,13 +90,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="OpenAI model supporting function calls")
     parser.add_argument(
-        "--question", help="send one question to the OpenAI API and query the fictional workbook",
+        "--question", help="send one follow-up question to the OpenAI API",
+    )
+    parser.add_argument(
+        "--configured-workbook", action="store_true",
+        help="with --question, read the local workbook selected by NETWORKING_WORKBOOK",
     )
     args = parser.parse_args()
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not key:
         parser.exit(1, "Set OPENAI_API_KEY in your local environment.\n")
     try:
-        run(args.model, key, args.question)
+        run(args.model, key, args.question, configured_workbook=args.configured_workbook)
     except (ValueError, OSError, HTTPException) as error:
         parser.exit(1, f"{error}\n")

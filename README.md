@@ -4,8 +4,8 @@ A small Python project exploring secure, controlled integration between AI
 assistants and external systems of record. The current capability is a
 deterministic, read-only query of a local networking Excel workbook.
 
-Enter a date to list contacts whose follow-up is due on that date. AI assistants,
-agents, MCP servers, and workbook updates are future work.
+Enter a date in the local CLI or use the opt-in OpenAI example to ask who is
+due on or through a date. Both routes use the same read-only query.
 
 ## Setup (macOS / zsh or bash)
 
@@ -232,6 +232,23 @@ python -m examples.live_followups --model YOUR_MODEL --question "Who was due by 
 ```
 
 For this question, expect `due_through` and two contacts.
+
+To query the workbook selected by your local `NETWORKING_WORKBOOK` setting,
+add `--configured-workbook` and supply a single question with an explicit date.
+The question text and tool definition go to OpenAI. Keep names, paths, and
+contact details out of the question. Python reads the selected workbook
+locally in read-only mode and prints the results to your terminal.
+
+```bash
+python -m examples.live_followups --model YOUR_MODEL --configured-workbook --question "Who is due through November 30, 2026?"
+```
+
+Check the returned date and mode. For this example, compare the contacts and
+total with the deterministic CLI using the same workbook:
+
+```bash
+python -m networking.followups --date 2026-11-30 --due-through --json
+```
 
 ## Run the tests
 
@@ -461,8 +478,8 @@ using it directly must keep their workbook open while consuming the iterator.
 ### Tool definition for assistant integration
 
 [get_followups.tool.json](networking/get_followups.tool.json) describes the
-read-only lookup and its arguments using JSON Schema. A future assistant
-integration can use this provider-neutral definition to describe the tool to
+read-only lookup and its arguments using JSON Schema. The live example
+uses this provider-neutral definition to describe the tool to
 a model. For example, “Who is due through November 17, 2026?” maps to
 `{"date":"2026-11-17","include_earlier":true}`. For “Who is due on November
 17, 2026?”, the arguments are `{"date":"2026-11-17"}`.
@@ -502,7 +519,7 @@ contact information, so use synthetic examples in shared logs and screenshots.
 - Text dates are not parsed from workbook cells.
 - Formula cells use their stored cached values; the script does not calculate
   formulas. Missing or stale caches can affect query results.
-- No record updates, AI integration, MCP interface, audit trail, or application
+- No record updates, MCP interface, audit trail, or application
   authorization layer is implemented. Local operating-system permissions
   control file access.
 
@@ -512,9 +529,8 @@ Follow GitHub Flow: start a short-lived branch from updated `main`, make a
 small change, validate it, and open a pull request. Review the PR's
 **Files changed** tab before merging. Keep `main` stable.
 
-The planned progression is deterministic data access, controlled updates with
-validation/backups/explicit authorization, AI integration, MCP integration,
-and broader governance safeguards. These are roadmap items, not current features.
+Future work includes controlled updates with validation, backups, and explicit
+authorization, followed by MCP integration and broader governance safeguards.
 
 See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for architectural decisions,
 milestone evidence, and the current stopping point.
