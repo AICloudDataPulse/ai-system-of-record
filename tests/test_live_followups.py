@@ -1,11 +1,16 @@
 import io
 import json
 import os
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
+from examples.followup_response import fictional_workbook
 from examples.live_followups import request_call, run
+from openpyxl import load_workbook
 
 
 def completed_response(output):
@@ -15,6 +20,46 @@ def completed_response(output):
 
 
 class LiveExampleTests(unittest.TestCase):
+    @patch("examples.live_followups.HTTPSConnection")
+    def test_configured_workbook_matches_cli(self, connect):
+        with fictional_workbook():
+            path = Path(os.environ["NETWORKING_WORKBOOK"])
+            original = path.read_bytes()
+            for phrase, flags, mode in (("on", [], "exact"), ("through", ["--due-through"], "due_through")):
+                with self.subTest(mode=mode):
+                    cli = subprocess.check_output([
+                        sys.executable, "-m", "networking.followups", "--date", "2026-11-14",
+                        "--json", *flags,
+                    ], text=True)
+                    prompt = f"Who is due {phrase} November 14, 2026?"
+                    connection = connect.return_value
+                    connection.reset_mock()
+                    connection.getresponse.return_value = completed_response([{
+                        "type": "function_call", "name": "get_followups",
+                        "arguments": json.dumps({"date": "2026-11-14", "include_earlier": bool(flags)}),
+                    }])
+                    stdout = io.StringIO()
+                    with patch("networking.followups.load_workbook", wraps=load_workbook) as reader, redirect_stdout(stdout):
+                        run("test-model", "test-key", prompt, configured_workbook=True)
+                    reader.assert_called_once_with(path, read_only=True, data_only=True)
+                    result = json.loads(stdout.getvalue())["result"]
+                    self.assertEqual((result["query_date"], result["mode"]), ("2026-11-14", mode))
+                    self.assertEqual({key: result[key] for key in ("contacts", "total")}, json.loads(cli))
+                    connection.request.assert_called_once()
+                    body = json.loads(connection.request.call_args.kwargs["body"])
+                    self.assertEqual(body["input"], prompt)
+                    for local_value in (str(path), "Alex Example", "Sam Sample"):
+                        self.assertNotIn(local_value, json.dumps(body))
+            self.assertEqual(path.read_bytes(), original)
+
+    @patch("examples.live_followups.HTTPSConnection")
+    def test_configured_workbook_requires_question_and_configuration(self, connect):
+        with patch.dict(os.environ, {"NETWORKING_WORKBOOK": ""}):
+            for question, message in ((None, "requires --question"), (" ", "nonblank"), ("Who is due?", "NETWORKING_WORKBOOK")):
+                with self.subTest(question=question), self.assertRaisesRegex(ValueError, message):
+                    run("test-model", "test-key", question, configured_workbook=True)
+        connect.assert_not_called()
+
     @patch("examples.live_followups.HTTPSConnection")
     def test_two_prompts_dispatch_locally(self, connect):
         connection = connect.return_value
