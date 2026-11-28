@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-28-status`
+**Current documentation branch:** `docs/milestone-29-status`
 **Active feature development:** None; next increment not yet agreed.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–28 completed and merged into `main`.
+**Status:** Milestones 1–29 completed and merged into `main`.
+Milestone 29 verified the first live due-through lookup against the configured personal workbook on macOS.
 Milestone 28 added date guidance when the model requests no lookup.
 Milestone 27 verified that the live example rejects invalid tool calls before reading a workbook.
 Milestone 26 added `--question` to the live example. The developer verified a
@@ -224,11 +225,7 @@ when an assistant should request the read-only lookup. Its input schema requires
 and serialized arguments. The dispatcher delegates to `handle_followup_json()`.
 Other names return `UNKNOWN_TOOL` before argument parsing or workbook access.
 The opt-in `examples/live_followups.py` sends the supplied `--question` text and tool definition
-to the OpenAI Responses API in one request. Omitting `--question` runs the two
-fixed scenarios. It dispatches the model’s tool call
-locally and prints the result. Workbook contents, paths, and query results stay
-on the host. The regular `networking/followups.py` CLI runs locally without a
-model call. Natural-language queries against the personal workbook remain future work.
+to the OpenAI Responses API in one request. By default, it uses a temporary fictional workbook and runs two fixed questions if `--question` is omitted. With `--configured-workbook`, it requires a single question and obtains the workbook path from `NETWORKING_WORKBOOK`. Python validates and executes the read-only tool call locally. The workbook path, rows, and results stay on the host. The deterministic CLI runs entirely locally.
 
 Run `python -m examples.followup_response` to exercise the dictionary handler
 with a temporary fictional workbook. The example prints a JSON response for
@@ -988,12 +985,25 @@ produced the four expected outcomes. GitHub Actions passed on the pull request a
 after the merge into `main` at `56d9831`. Separate macOS validation is unconfirmed.
 [PR #47](https://github.com/AICloudDataPulse/ai-system-of-record/pull/47) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46174969890) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46175068400)
 
+**Milestone 29 — First live follow-up query against the configured personal workbook**
+
+On macOS, with the project environment active and the API key and workbook path set locally, the developer compared these two commands:
+
+```bash
+python -m examples.live_followups --model gpt-4.1-mini --configured-workbook --question "Who is due through November 30, 2026?"
+python -m networking.followups --date 2026-11-30 --due-through --json
+```
+
+The model selected `due_through` with cutoff `2026-11-30`. Both commands returned the same 12 records in the same order, including one earlier follow-up. Their field values matched after JSON decoding.
+
+All 90 offline tests passed in the development environment. On a temporary workbook, both exact-date and due-through results matched the CLI, and the workbook bytes were preserved. The live personal-workbook comparison covered due-through. The feature merged at `22d481d`. [PR #49](https://github.com/AICloudDataPulse/ai-system-of-record/pull/49) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46177640875) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46177918107)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
 2. Confirm the documentation merge's push-to-main CI run succeeds.
-3. Synchronize local `main` and confirm the 88-test suite and synthetic example on macOS.
-4. Agree on the proposed opt-in, read-only lookup against the configured workbook before implementation.
+3. Synchronize local `main` after the documentation merge.
+4. Agree on the next small increment before implementation.
 
 No subsequent increment has been agreed or started.
 Complete and validate each increment before starting the next.
@@ -1013,11 +1023,7 @@ Implement validated changes with backups and explicit authorization.
 
 Milestone 25 verified the first narrow operation with a live model and fictional
 contacts. Milestone 26 extended the live example to a developer-supplied question.
-The proposed next feature would let the developer explicitly choose the workbook
-configured through `NETWORKING_WORKBOOK`. Python would continue to select and
-read it locally. First compare natural-language and deterministic CLI results for
-exact-date and due-through queries against a temporary workbook. A separate manual
-comparison on macOS would validate the personal workflow.
+Milestone 29 delivered opt-in read-only access to the locally configured workbook. The developer validated the due-through workflow against the deterministic CLI on macOS.
 
 **Phase 4 — MCP integration**
 
@@ -1048,9 +1054,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–28 are on protected `main`. Live runs verified both fixed prompts and one
-custom question against the fictional workbook.
-The personal workbook remains accessible through the deterministic local CLI.
+Milestones 1–29 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. Section 5 records the first live comparison and its verified scope.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next feature remains open for agreement.
