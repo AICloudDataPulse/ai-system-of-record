@@ -91,11 +91,24 @@ class LiveExampleTests(unittest.TestCase):
         connect.assert_not_called()
 
     @patch("examples.live_followups.HTTPSConnection")
-    def test_zero_or_multiple_calls(self, connect):
-        for output in ([], [{"type": "function_call"}] * 2):
-            connect.return_value.getresponse.return_value = completed_response(output)
-            with self.assertRaisesRegex(ValueError, "exactly one"):
-                request_call("test-model", "test-key", "prompt", {})
+    @patch("networking.followups.load_workbook")
+    def test_custom_question_without_lookup_gives_date_guidance(self, load_workbook, connect):
+        for output in ([], [{"type": "message"}]):
+            with self.subTest(output=output):
+                connect.return_value.getresponse.return_value = completed_response(output)
+                with self.assertRaises(ValueError) as error:
+                    run("test-model", "test-key", "Who should I follow up with?")
+                self.assertEqual(
+                    str(error.exception),
+                    "No lookup was requested. Try asking who is due on or through a specific date.",
+                )
+                load_workbook.assert_not_called()
+
+    @patch("examples.live_followups.HTTPSConnection")
+    def test_multiple_calls_are_rejected(self, connect):
+        connect.return_value.getresponse.return_value = completed_response([{"type": "function_call"}] * 2)
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            request_call("test-model", "test-key", "prompt", {})
 
     @patch("examples.live_followups.request_call")
     def test_incorrect_interpretation_fails_acceptance(self, call):
