@@ -250,7 +250,7 @@ total with the deterministic CLI using the same workbook:
 python -m networking.followups --date 2026-11-30 --due-through --json
 ```
 
-## Preview rescheduling a fictional follow-up
+## Preview rescheduling a follow-up
 
 ```bash
 python -m examples.reschedule_preview --name "Alex Example" --date 2026-12-01
@@ -259,8 +259,18 @@ python -m examples.reschedule_preview --name "Alex Example" --date 2026-12-01
 This local command creates a temporary fictional workbook and previews a change
 from November 14 to December 1. Match the full name, ignoring case and surrounding
 spaces. Missing and duplicate names produce an error. The command opens the
-fixture read-only and prints the current and proposed dates. The preview uses
+fixture read-only and prints the current and proposed dates. By default it uses
 fictional contacts even when a personal workbook is configured.
+
+To preview a contact from the local workbook selected by `NETWORKING_WORKBOOK`,
+pass `--configured-workbook` and the contact's full name:
+
+```bash
+python -m examples.reschedule_preview --configured-workbook --name "Full Contact Name" --date 2026-12-01
+```
+
+Both modes run locally and open the workbook read-only. The proposed date is
+printed to the terminal. No change is saved and no API key is needed.
 
 ## Run the tests
 
