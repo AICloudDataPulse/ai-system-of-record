@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-30-status`
+**Current documentation branch:** `docs/milestone-31-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–30 completed and merged into `main`.
+**Status:** Milestones 1–31 completed and merged into `main`.
+Milestone 31 extended the local rescheduling preview to the configured workbook and verified it on macOS.
 Milestone 30 added a read-only rescheduling preview and verified its output on macOS.
 Milestone 29 verified live exact-date and due-through lookups against the configured personal workbook on macOS.
 Milestone 28 added date guidance when the model requests no lookup.
@@ -1023,6 +1024,24 @@ compared workbook bytes before and after successful and rejected previews.
 The feature merged into `main` at `cc4031b`, and post-merge CI passed.
 [PR #52](https://github.com/AICloudDataPulse/ai-system-of-record/pull/52) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46180807401)
 
+**Milestone 31 — Read-only preview on the configured workbook**
+
+The `--configured-workbook` flag tells `examples.reschedule_preview` to read the
+workbook selected by `NETWORKING_WORKBOOK`. The default command still uses fictional
+contacts. Both modes run locally and display a proposed date without saving it.
+
+The developer verified two cases on macOS with the configured workbook:
+
+| Name supplied | Observed result |
+| --- | --- |
+| An unmatched placeholder | `No contact matches that name.` |
+| A unique full name | Current due date `2026-11-30`, proposed due date `2026-12-01` |
+
+All 97 offline tests passed in the development environment. CLI tests covered workbook
+selection, configuration and access errors, ambiguous matches, and preservation of the
+synthetic workbook bytes. The feature merged into `main` at `53cc538`.
+[PR #54](https://github.com/AICloudDataPulse/ai-system-of-record/pull/54) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46211807605) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46212046909)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1041,7 +1060,7 @@ Read Excel records and support queries.
 
 **Phase 2 — Controlled updates**
 
-Milestone 30 delivered the read-only preview on fictional data. Applying a change with validation, backup, and explicit authorization remains future work.
+Milestone 30 delivered the read-only preview on fictional data. Milestone 31 added opt-in previews against the configured workbook. Applying a change with validation, backup, and explicit authorization remains future work.
 
 **Phase 3 — AI integration**
 
@@ -1078,7 +1097,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–30 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. Section 5 records both live comparisons.
+Milestones 1–31 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. Section 5 records the macOS checks.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The rescheduling preview is complete. The next increment is open for agreement.
