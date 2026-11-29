@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-29-exact-validation`
-**Active feature development:** Milestone 30 read-only preview on `feature/reschedule-preview`.
+**Current documentation branch:** `docs/milestone-30-status`
+**Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–29 completed and merged into `main`.
+**Status:** Milestones 1–30 completed and merged into `main`.
+Milestone 30 added a read-only rescheduling preview and verified its output on macOS.
 Milestone 29 verified live exact-date and due-through lookups against the configured personal workbook on macOS.
 Milestone 28 added date guidance when the model requests no lookup.
 Milestone 27 verified that the live example rejects invalid tool calls before reading a workbook.
@@ -998,14 +999,37 @@ The model selected `due_through` with cutoff `2026-11-30`. Both commands returne
 
 All 90 offline tests passed in the development environment. On a temporary workbook, both exact-date and due-through results matched the CLI, and the workbook bytes were preserved. The developer also asked “Who is due on November 30, 2026?” on macOS. The model selected `exact`. The live lookup and deterministic CLI returned the same 11 records in the same order. Only the due-through result included the November 27 follow-up. The feature merged at `22d481d`. [PR #49](https://github.com/AICloudDataPulse/ai-system-of-record/pull/49) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46177640875) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46177918107)
 
+**Milestone 30 — Read-only rescheduling preview verified on macOS**
+
+The command previews a proposed follow-up date in a temporary fictional workbook.
+It matches the full contact name after trimming surrounding spaces and ignoring case.
+Missing or ambiguous names produce an error. A unique match displays the current
+and proposed dates.
+
+The developer ran this command on macOS:
+
+```bash
+python -m examples.reschedule_preview --name "Alex Example" --date 2026-12-01
+```
+
+```text
+Contact: Alex Example
+Current due date: 2026-11-14
+Proposed due date: 2026-12-01
+```
+
+All 94 offline tests passed in the development environment. The preview tests
+compared workbook bytes before and after successful and rejected previews.
+The feature merged into `main` at `cc4031b`, and post-merge CI passed.
+[PR #52](https://github.com/AICloudDataPulse/ai-system-of-record/pull/52) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46180807401)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
 2. Confirm the documentation merge's push-to-main CI run succeeds.
 3. Synchronize local `main` after the documentation merge.
-4. Review Milestone 30’s deterministic rescheduling preview against fictional data.
+4. Agree on the next small increment before implementation.
 
-Milestone 30 covers a read-only preview for one uniquely identified contact.
 Complete and validate each increment before starting the next.
 Keep personal workbook data and local configuration out of Git.
 
@@ -1017,7 +1041,7 @@ Read Excel records and support queries.
 
 **Phase 2 — Controlled updates**
 
-Implement validated changes with backups and explicit authorization.
+Milestone 30 delivered the read-only preview on fictional data. Applying a change with validation, backup, and explicit authorization remains future work.
 
 **Phase 3 — AI integration**
 
@@ -1054,7 +1078,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–29 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. Section 5 records both live comparisons.
+Milestones 1–30 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. Section 5 records both live comparisons.
 
 Review and merge this documentation update, then verify its post-merge CI
-as described in section 6. The agreed next increment is the fictional-workbook rescheduling preview.
+as described in section 6. The rescheduling preview is complete. The next increment is open for agreement.
