@@ -26,6 +26,7 @@ class ReschedulePreviewTests(unittest.TestCase):
             sheet.append(["Other Co", date(2026, 11, 13), " sam sample ", None])
             sheet.append(["Other Co", None, "Taylor Test", None])
             sheet.append(["Other Co", date(2026, 11, 30), "Robin Example", None])
+            sheet.append(["Example Co", "TBD", "Casey Example", None])
             workbook.save(self.path)
         finally:
             workbook.close()
@@ -49,6 +50,12 @@ class ReschedulePreviewTests(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines(), [
             "Contact: Robin Example", "Current due date: 2026-11-30", "Proposed due date: 2026-12-01",
         ])
+
+    def test_cli_rejects_invalid_stored_due_date(self):
+        result = self.run_cli("Casey Example", "--configured-workbook")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "The contact's current due date is invalid.\n")
 
     def test_cli_defaults_to_fictional_workbook(self):
         result = self.run_cli("Alex Example", workbook=self.path.with_name("missing.xlsx"))
