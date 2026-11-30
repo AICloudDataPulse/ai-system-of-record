@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-31-status`
+**Current documentation branch:** `docs/milestone-32-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–31 completed and merged into `main`.
+**Status:** Milestones 1–32 completed and merged into `main`.
+Milestone 32 verified that the configured-workbook preview rejects an invalid stored due date and preserves the workbook.
 Milestone 31 extended the local rescheduling preview to the configured workbook and verified it on macOS.
 Milestone 30 added a read-only rescheduling preview and verified its output on macOS.
 Milestone 29 verified live exact-date and due-through lookups against the configured personal workbook on macOS.
@@ -1042,6 +1043,20 @@ selection, configuration and access errors, ambiguous matches, and preservation 
 synthetic workbook bytes. The feature merged into `main` at `53cc538`.
 [PR #54](https://github.com/AICloudDataPulse/ai-system-of-record/pull/54) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46211807605) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46212046909)
 
+**Milestone 32 — Invalid stored due date in the rescheduling preview**
+
+A regression test runs the configured-workbook preview against a temporary fictional
+workbook. The matched contact has `TBD` in `Follow-up Due`, and the proposed date is
+valid. The test verifies exit status 1, empty stdout, and the exact stderr message
+`The contact's current due date is invalid.` The fixture compares the workbook bytes
+before and after the command.
+
+All 97 baseline tests and all 98 tests after the addition passed in the development
+environment. The offline synthetic example produced its four expected results.
+[PR #56](https://github.com/AICloudDataPulse/ai-system-of-record/pull/56) merged into `main` at `287f492`.
+[PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46331032332) and
+[post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46331309911) both passed.
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1097,7 +1112,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–31 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. Section 5 records the macOS checks.
+Milestones 1–32 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. Section 5 records the macOS preview checks for Milestones 30–31 and the automated regression coverage added in Milestone 32.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The rescheduling preview is complete. The next increment is open for agreement.
