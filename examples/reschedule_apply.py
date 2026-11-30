@@ -1,0 +1,54 @@
+"""Apply a confirmed date change to a temporary fictional workbook."""
+
+import argparse
+from contextlib import closing
+from shutil import copyfile
+
+from openpyxl import load_workbook
+
+from examples.followup_response import fictional_workbook
+from examples.reschedule_preview import locate_reschedule, print_preview
+
+
+def run_example(name, date_text):
+    with fictional_workbook() as path:
+        preview, row, column = locate_reschedule(path, name, date_text)
+        print_preview(preview)
+        try:
+            answer = input("Type yes to apply this change to the temporary fictional workbook: ")
+        except EOFError:
+            answer = ""
+        if answer != "yes":
+            print("Cancelled.")
+            return
+
+        backup = path.with_suffix(".backup.xlsx")
+        copyfile(path, backup)
+        staged = path.with_suffix(".pending.xlsx")
+        with closing(load_workbook(path)) as workbook:
+            workbook["Contacts"].cell(row, column).value = preview["proposed"]
+            workbook.save(staged)
+
+        saved, _, _ = locate_reschedule(staged, name, date_text)
+        if saved["current"] != preview["proposed"]:
+            raise ValueError("The saved due date failed verification.")
+        staged.replace(path)
+        print(f"Verified saved due date: {saved['current']}")
+        print("The fictional workbook and its backup are temporary.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--name", required=True, help="full fictional contact name")
+    parser.add_argument("--date", required=True, help="proposed date in YYYY-MM-DD format")
+    args = parser.parse_args()
+    try:
+        run_example(args.name, args.date)
+    except ValueError as error:
+        parser.exit(1, f"{error}\n")
+    except OSError:
+        parser.exit(1, "Could not complete the temporary workbook operation.\n")
+
+
+if __name__ == "__main__":
+    main()

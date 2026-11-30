@@ -272,6 +272,19 @@ python -m examples.reschedule_preview --configured-workbook --name "Full Contact
 Both modes run locally and open the workbook read-only. The proposed date is
 printed to the terminal. No change is saved and no API key is needed.
 
+## Apply a reschedule to fictional data
+
+```bash
+python -m examples.reschedule_apply --name "Alex Example" --date 2026-12-01
+```
+
+Review the contact and dates, then type `yes` to confirm. Any other input or
+end of input cancels the change. The example backs up the original, saves the
+new date to a staging file, reopens it to verify the date, and replaces the
+temporary workbook. The workbook and backup are removed when the example exits.
+Each run starts with fresh fictional contacts, even when `NETWORKING_WORKBOOK`
+is set.
+
 ## Run the tests
 
 With the virtual environment active, run from the repository root:
