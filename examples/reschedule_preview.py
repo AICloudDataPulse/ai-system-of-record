@@ -12,7 +12,8 @@ from examples.followup_response import fictional_workbook
 from networking.followups import get_contact_rows_and_columns, get_workbook_path, parse_followup_date
 
 
-def preview_reschedule(path, name, proposed_date):
+def locate_reschedule(path, name, proposed_date):
+    """Return the validated preview and its one-based worksheet coordinates."""
     name = name.strip()
     if not name:
         raise ValueError("Provide a contact name.")
@@ -21,13 +22,14 @@ def preview_reschedule(path, name, proposed_date):
     with closing(load_workbook(path, read_only=True, data_only=True)) as workbook:
         rows, columns = get_contact_rows_and_columns(workbook)
         with closing(rows):
-            for row in rows:
+            for row_number, row in enumerate(rows, start=2):
                 candidate = row[columns["Name"]]
                 if not isinstance(candidate, str) or candidate.strip().casefold() != name.casefold():
                     continue
                 if match is not None:
                     raise ValueError("Multiple contacts match that name.")
                 match = row
+                matched_row = row_number
 
     if match is None:
         raise ValueError("No contact matches that name.")
@@ -36,11 +38,23 @@ def preview_reschedule(path, name, proposed_date):
         current = current.date()
     if current is not None and not isinstance(current, date):
         raise ValueError("The contact's current due date is invalid.")
-    return {
+    preview = {
         "contact": match[columns["Name"]],
         "current": current,
         "proposed": new_date,
     }
+    return preview, matched_row, columns["Follow-up Due"] + 1
+
+
+def preview_reschedule(path, name, proposed_date):
+    preview, _, _ = locate_reschedule(path, name, proposed_date)
+    return preview
+
+
+def print_preview(preview):
+    print(f"Contact: {preview['contact']}")
+    print(f"Current due date: {preview['current'] or 'Unscheduled'}")
+    print(f"Proposed due date: {preview['proposed']}")
 
 
 def main():
@@ -64,9 +78,7 @@ def main():
     except ValueError as error:
         parser.exit(1, f"{error}\n")
 
-    print(f"Contact: {preview['contact']}")
-    print(f"Current due date: {preview['current'] or 'Unscheduled'}")
-    print(f"Proposed due date: {preview['proposed']}")
+    print_preview(preview)
 
 
 if __name__ == "__main__":

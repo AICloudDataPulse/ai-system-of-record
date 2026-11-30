@@ -1,0 +1,66 @@
+import io
+import unittest
+from contextlib import closing, nullcontext, redirect_stdout
+from datetime import datetime
+from unittest.mock import patch
+
+from openpyxl import load_workbook
+
+from examples import reschedule_apply
+from examples.followup_response import fictional_workbook
+
+
+class RescheduleApplyTests(unittest.TestCase):
+    def setUp(self):
+        self.path = self.enterContext(fictional_workbook())
+        self.original = self.path.read_bytes()
+        self.backup = self.path.with_suffix(".backup.xlsx")
+        self.enterContext(patch.object(reschedule_apply, "fictional_workbook",
+                                       return_value=nullcontext(self.path)))
+        self.output = self.enterContext(redirect_stdout(io.StringIO()))
+
+    def test_confirm_changes_only_selected_cell_and_preserves_backup(self):
+        def confirm(prompt):
+            self.assertIn("Current due date: 2026-11-13", self.output.getvalue())
+            self.assertIn("Proposed due date: 2026-12-01", self.output.getvalue())
+            self.assertFalse(self.backup.exists())
+            return "yes"
+
+        with patch("builtins.input", side_effect=confirm):
+            reschedule_apply.run_example(" sam SAMPLE ", "2026-12-01")
+
+        self.assertEqual(self.backup.read_bytes(), self.original)
+        with closing(load_workbook(self.backup)) as original, closing(load_workbook(self.path)) as saved:
+            expected = original["Contacts"]
+            expected["D3"] = datetime(2026, 12, 1)
+            self.assertEqual(list(saved["Contacts"].values), list(expected.values))
+
+    def test_decline_or_eof_preserves_original(self):
+        for answer in ("no", "y", "", EOFError()):
+            with self.subTest(answer=answer), patch("builtins.input", side_effect=[answer]):
+                reschedule_apply.run_example("Alex Example", "2026-12-01")
+                self.assertEqual(self.path.read_bytes(), self.original)
+                self.assertFalse(self.backup.exists())
+
+    def test_invalid_request_stops_before_confirmation(self):
+        with patch("builtins.input") as confirm, self.assertRaisesRegex(ValueError, "No contact"):
+            reschedule_apply.run_example("Unknown", "2026-12-01")
+        confirm.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertFalse(self.backup.exists())
+
+    def test_backup_failure_stops_before_edit(self):
+        with patch("builtins.input", return_value="yes"), \
+             patch.object(reschedule_apply, "copyfile", side_effect=OSError), \
+             patch.object(reschedule_apply, "load_workbook") as edit, self.assertRaises(OSError):
+            reschedule_apply.run_example("Alex Example", "2026-12-01")
+        edit.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), self.original)
+
+    def test_save_failure_preserves_original_and_backup(self):
+        with patch("builtins.input", return_value="yes"), \
+             patch("openpyxl.workbook.workbook.Workbook.save", side_effect=OSError), \
+             self.assertRaises(OSError):
+            reschedule_apply.run_example("Alex Example", "2026-12-01")
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.backup.read_bytes(), self.original)

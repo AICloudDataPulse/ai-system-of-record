@@ -37,7 +37,7 @@ def fictional_workbook():
         previous_path = os.environ.get("NETWORKING_WORKBOOK")
         try:
             os.environ["NETWORKING_WORKBOOK"] = str(path)
-            yield
+            yield path
         finally:
             if previous_path is None:
                 os.environ.pop("NETWORKING_WORKBOOK", None)
