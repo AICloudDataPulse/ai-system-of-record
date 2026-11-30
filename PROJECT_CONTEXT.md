@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-32-status`
+**Current documentation branch:** `docs/milestone-33-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–32 completed and merged into `main`.
+**Status:** Milestones 1–33 completed and merged into `main`.
+Milestone 33 delivered the first confirmed write to a temporary fictional workbook and verified the saved date on macOS.
 Milestone 32 verified that the configured-workbook preview rejects an invalid stored due date and preserves the workbook.
 Milestone 31 extended the local rescheduling preview to the configured workbook and verified it on macOS.
 Milestone 30 added a read-only rescheduling preview and verified its output on macOS.
@@ -106,8 +107,8 @@ The project will progress incrementally from deterministic Python utilities towa
 - The local Excel workbook is the authoritative working statement of record.
 - OneDrive is used for backup and recovery, not continuous synchronization.
 - The workbook must never be committed to GitHub.
-- Initial operations are strictly read-only.
-- Future write operations will require validation, backups, and explicit authorization.
+- Access to the configured personal workbook is read-only.
+- The local write example uses a fresh fictional workbook, validates the target and date, requires explicit confirmation, and creates a backup before saving.
 - Keep the implementation simple and avoid unnecessary infrastructure.
 - Use synthetic data for public examples and tests.
 
@@ -1057,6 +1058,28 @@ environment. The offline synthetic example produced its four expected results.
 [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46331032332) and
 [post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46331309911) both passed.
 
+**Milestone 33 — First confirmed write to a temporary fictional workbook**
+
+The developer ran the following command on macOS with the project virtual environment active:
+
+```bash
+python -m examples.reschedule_apply --name "Alex Example" --date 2026-12-01
+```
+
+The preview showed Alex Example’s current due date as `2026-11-14` and proposed
+`2026-12-01`. After the developer entered `yes`, the CLI reported
+`Verified saved due date: 2026-12-01`. The example reopens the staged workbook to
+verify the date before replacing the fictional original. Its temporary directory
+holds both the workbook and its backup for the duration of the run.
+
+All 103 offline tests passed in the development environment, and the synthetic
+query example produced its four expected results. The new tests checked that
+only the selected cell changed, that the backup matched the original bytes,
+and that cancellation, invalid input, backup failure, and save failure preserved
+the original. [PR #58](https://github.com/AICloudDataPulse/ai-system-of-record/pull/58) merged into `main` at `a970f78`.
+[PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46332703787) and
+[post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/46332994394) both passed.
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1075,7 +1098,7 @@ Read Excel records and support queries.
 
 **Phase 2 — Controlled updates**
 
-Milestone 30 delivered the read-only preview on fictional data. Milestone 31 added opt-in previews against the configured workbook. Applying a change with validation, backup, and explicit authorization remains future work.
+Milestone 30 delivered the read-only preview on fictional data. Milestone 31 added opt-in previews against the configured workbook. Milestone 33 delivered a confirmed write with backup and saved-date verification on fictional data. Enabling updates to the configured workbook remains future work.
 
 **Phase 3 — AI integration**
 
@@ -1112,7 +1135,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–32 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. Section 5 records the macOS preview checks for Milestones 30–31 and the automated regression coverage added in Milestone 32.
+Milestones 1–33 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. Section 5 records the macOS preview checks, the invalid-date regression test, and the first verified reschedule on a temporary fictional workbook.
 
 Review and merge this documentation update, then verify its post-merge CI
-as described in section 6. The rescheduling preview is complete. The next increment is open for agreement.
+as described in section 6. The next increment is open for agreement.
