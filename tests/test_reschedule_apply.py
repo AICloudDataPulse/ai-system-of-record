@@ -64,3 +64,20 @@ class RescheduleApplyTests(unittest.TestCase):
             reschedule_apply.run_example("Alex Example", "2026-12-01")
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.backup.read_bytes(), self.original)
+
+    def test_staged_date_mismatch_stops_before_replacement(self):
+        # Stage the original fixture so the real verifier reads the old date.
+        with (
+            patch("builtins.input", return_value="yes"),
+            patch("openpyxl.workbook.workbook.Workbook.save",
+                  side_effect=lambda staged: staged.write_bytes(self.original)),
+            patch("pathlib.Path.replace", autospec=True) as replace,
+            self.assertRaises(ValueError) as failure,
+        ):
+            reschedule_apply.run_example("Alex Example", "2026-12-01")
+
+        self.assertEqual(str(failure.exception), "The saved due date failed verification.")
+        replace.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.backup.read_bytes(), self.original)
+        self.assertNotIn("Verified saved due date:", self.output.getvalue())
