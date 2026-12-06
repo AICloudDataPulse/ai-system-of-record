@@ -99,3 +99,26 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertNotIn("Verified saved due date:", self.output.getvalue())
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.backup.read_bytes(), self.original)
+
+    def test_due_date_changed_during_confirmation_preserves_intervening_edit(self):
+        def edit_then_confirm(prompt):
+            with closing(load_workbook(self.path)) as workbook:
+                workbook["Contacts"]["D2"] = datetime(2026, 11, 20)
+                workbook.save(self.path)
+            return "yes"
+
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
+        with (
+            patch("sys.argv", args),
+            patch("builtins.input", side_effect=edit_then_confirm),
+            redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit) as failure,
+        ):
+            reschedule_apply.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(errors.getvalue(), "The due date changed. Run the preview again.\n")
+        self.assertFalse(self.backup.exists())
+        self.assertFalse(self.path.with_suffix(".pending.xlsx").exists())
+        with closing(load_workbook(self.path)) as workbook:
+            self.assertEqual(workbook["Contacts"]["D2"].value, datetime(2026, 11, 20))

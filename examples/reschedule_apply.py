@@ -7,12 +7,12 @@ from shutil import copyfile
 from openpyxl import load_workbook
 
 from examples.followup_response import fictional_workbook
-from examples.reschedule_preview import locate_reschedule, print_preview
+from examples.reschedule_preview import locate_reschedule, preview_reschedule, print_preview
 
 
 def run_example(name, date_text):
     with fictional_workbook() as path:
-        preview, row, column = locate_reschedule(path, name, date_text)
+        preview = preview_reschedule(path, name, date_text)
         print_preview(preview)
         try:
             answer = input("Type yes to apply this change to the temporary fictional workbook: ")
@@ -21,6 +21,10 @@ def run_example(name, date_text):
         if answer != "yes":
             print("Cancelled.")
             return
+
+        refreshed, row, column = locate_reschedule(path, name, date_text)
+        if refreshed["current"] != preview["current"]:
+            raise ValueError("The due date changed. Run the preview again.")
 
         backup = path.with_suffix(".backup.xlsx")
         copyfile(path, backup)
