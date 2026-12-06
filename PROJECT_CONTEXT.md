@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-34-status`
+**Current documentation branch:** `docs/milestone-35-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–34 completed and merged into `main`.
+**Status:** Milestones 1–35 completed and merged into `main`.
+Milestone 35 verified that a failed final replacement preserves the fictional workbook and its backup.
 Milestone 34 verified that a staged due-date mismatch stops replacement of the fictional workbook.
 Milestone 33 delivered the first confirmed write to a temporary fictional workbook and verified the saved date on macOS.
 Milestone 32 verified that the configured-workbook preview rejects an invalid stored due date and preserves the workbook.
@@ -1095,6 +1096,20 @@ invalid-date error. The test merged into `main` at `e3b296c`. Both GitHub Action
 runs passed.
 [PR #60](https://github.com/AICloudDataPulse/ai-system-of-record/pull/60) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47544594898) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47544749201)
 
+**Milestone 35 — Preserve the original and backup when replacement fails**
+
+A regression test runs the apply CLI with a temporary fictional workbook and confirms
+the proposed date. After the staged date passes verification, the test simulates a
+`PermissionError` on the single attempt to replace the original. It checks that the
+CLI exits with status 1, writes the expected error to stderr, omits the success
+message, and preserves the original and backup byte-for-byte.
+
+All 105 offline tests passed in the implementation workspace. The synthetic example
+returned one exact-date match, two due-through matches, an empty result, and the
+expected invalid-date error. PR #62 merged into `main` at `0b2839d`. Both GitHub
+Actions runs passed. A separate macOS run of the 105-test suite is unconfirmed.
+[PR #62](https://github.com/AICloudDataPulse/ai-system-of-record/pull/62) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47702690639) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47702903338)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1150,7 +1165,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–34 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply command has been validated for both a successful reschedule and a staged copy containing the wrong due date.
+Milestones 1–35 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a staged date mismatch, and a permission error during final replacement.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next increment is open for agreement.
