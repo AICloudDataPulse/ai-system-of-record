@@ -51,11 +51,12 @@ class RescheduleApplyTests(unittest.TestCase):
 
     def test_backup_failure_stops_before_edit(self):
         with patch("builtins.input", return_value="yes"), \
-             patch.object(reschedule_apply, "copyfile", side_effect=OSError), \
+             patch.object(reschedule_apply, "copyfileobj", side_effect=OSError), \
              patch.object(reschedule_apply, "load_workbook") as edit, self.assertRaises(OSError):
             reschedule_apply.run_example("Alex Example", "2026-12-01")
         edit.assert_not_called()
         self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertFalse(self.backup.exists())
 
     def test_save_failure_preserves_original_and_backup(self):
         with patch("builtins.input", return_value="yes"), \
@@ -155,4 +156,22 @@ class RescheduleApplyTests(unittest.TestCase):
         ])
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertFalse(self.backup.exists())
+        self.assertFalse(self.path.with_suffix(".pending.xlsx").exists())
+
+    def test_existing_backup_stops_reschedule_before_staging(self):
+        previous_backup = b"previous recovery point"
+        self.backup.write_bytes(previous_backup)
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
+        with (
+            patch("sys.argv", args),
+            patch("builtins.input", return_value="yes"),
+            redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit) as failure,
+        ):
+            reschedule_apply.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(errors.getvalue(), "A backup already exists. Reschedule cancelled.\n")
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.backup.read_bytes(), previous_backup)
         self.assertFalse(self.path.with_suffix(".pending.xlsx").exists())
