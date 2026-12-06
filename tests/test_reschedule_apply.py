@@ -140,3 +140,19 @@ class RescheduleApplyTests(unittest.TestCase):
             dates_by_name = {name: due for name, company, action, due in rows}
         self.assertEqual(dates_by_name["Alex Example"], datetime(2026, 12, 1))
         self.assertEqual(dates_by_name["Sam Sample"], datetime(2026, 11, 13))
+
+    def test_same_date_shows_preview_without_prompting_or_writing(self):
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-11-14"]
+        with patch("sys.argv", args), patch("builtins.input") as confirm:
+            reschedule_apply.main()
+
+        confirm.assert_not_called()
+        self.assertEqual(self.output.getvalue().splitlines(), [
+            "Contact: Alex Example",
+            "Current due date: 2026-11-14",
+            "Proposed due date: 2026-11-14",
+            "The follow-up is already due on 2026-11-14.",
+        ])
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertFalse(self.backup.exists())
+        self.assertFalse(self.path.with_suffix(".pending.xlsx").exists())
