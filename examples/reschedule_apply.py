@@ -2,12 +2,27 @@
 
 import argparse
 from contextlib import closing
-from shutil import copyfile
+from shutil import copyfileobj
 
 from openpyxl import load_workbook
 
 from examples.followup_response import fictional_workbook
 from examples.reschedule_preview import locate_reschedule, preview_reschedule, print_preview
+
+
+def create_backup(path):
+    backup = path.with_suffix(".backup.xlsx")
+    with path.open("rb") as source:
+        try:
+            destination = backup.open("xb")
+        except FileExistsError as error:
+            raise ValueError("A backup already exists. Reschedule cancelled.") from error
+        try:
+            with destination:
+                copyfileobj(source, destination)
+        except OSError:
+            backup.unlink()
+            raise
 
 
 def run_example(name, date_text):
@@ -30,8 +45,7 @@ def run_example(name, date_text):
         if refreshed["current"] != preview["current"]:
             raise ValueError("The due date changed. Run the preview again.")
 
-        backup = path.with_suffix(".backup.xlsx")
-        copyfile(path, backup)
+        create_backup(path)
         staged = path.with_suffix(".pending.xlsx")
         with closing(load_workbook(path)) as workbook:
             workbook["Contacts"].cell(row, column).value = preview["proposed"]
