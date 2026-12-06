@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-36-status`
+**Current documentation branch:** `docs/milestone-37-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–36 completed and merged into `main`.
+**Status:** Milestones 1–37 completed and merged into `main`.
+Milestone 37 verified that a confirmed reschedule follows the selected contact when worksheet rows move.
 Milestone 36 added a due-date recheck after confirmation in the fictional rescheduling example.
 Milestone 35 verified that a failed final replacement preserves the fictional workbook and its backup.
 Milestone 34 verified that a staged due-date mismatch stops replacement of the fictional workbook.
@@ -1126,6 +1127,20 @@ four expected results. The developer reported completing local validation on mac
 PR #64 merged into `main` at `001a4e1`. Both GitHub Actions runs passed.
 [PR #64](https://github.com/AICloudDataPulse/ai-system-of-record/pull/64) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47704225305) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47704412040)
 
+**Milestone 37 — Reschedule the selected contact after worksheet rows move**
+
+A regression test swaps Alex Example’s and Sam Sample’s rows in the fictional
+workbook while the confirmation prompt is open. After confirmation, it reopens
+the saved workbook and checks the dates by contact name. Alex received the
+proposed date, and Sam retained his original date. The test also caught a
+simulated regression that reused Alex’s row number from the preview.
+
+All 107 offline tests passed in the implementation workspace, and the synthetic
+example returned its four expected results. The developer reported testing
+locally on macOS after the merge. PR #66 merged into `main` at `e87c221`.
+Both GitHub Actions runs passed.
+[PR #66](https://github.com/AICloudDataPulse/ai-system-of-record/pull/66) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47706952742) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47707064654)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1181,7 +1196,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–36 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a due date changed during confirmation, a staged date mismatch, and a permission error during final replacement.
+Milestones 1–37 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a due date changed during confirmation, contact rows swapped during confirmation, a staged date mismatch, and a permission error during final replacement.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next increment is open for agreement.
