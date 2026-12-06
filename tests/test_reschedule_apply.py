@@ -1,6 +1,6 @@
 import io
 import unittest
-from contextlib import closing, nullcontext, redirect_stdout
+from contextlib import closing, nullcontext, redirect_stderr, redirect_stdout
 from datetime import datetime
 from unittest.mock import patch
 
@@ -81,3 +81,21 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.backup.read_bytes(), self.original)
         self.assertNotIn("Verified saved due date:", self.output.getvalue())
+
+    def test_replacement_failure_reports_error_and_preserves_original_and_backup(self):
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
+        with (
+            patch("sys.argv", args),
+            patch("builtins.input", return_value="yes"),
+            patch("pathlib.Path.replace", autospec=True, side_effect=PermissionError) as replace,
+            redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit) as failure,
+        ):
+            reschedule_apply.main()
+
+        replace.assert_called_once_with(self.path.with_suffix(".pending.xlsx"), self.path)
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(errors.getvalue(), "Could not complete the temporary workbook operation.\n")
+        self.assertNotIn("Verified saved due date:", self.output.getvalue())
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.backup.read_bytes(), self.original)
