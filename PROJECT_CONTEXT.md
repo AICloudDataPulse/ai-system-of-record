@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-35-status`
+**Current documentation branch:** `docs/milestone-36-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–35 completed and merged into `main`.
+**Status:** Milestones 1–36 completed and merged into `main`.
+Milestone 36 added a due-date recheck after confirmation in the fictional rescheduling example.
 Milestone 35 verified that a failed final replacement preserves the fictional workbook and its backup.
 Milestone 34 verified that a staged due-date mismatch stops replacement of the fictional workbook.
 Milestone 33 delivered the first confirmed write to a temporary fictional workbook and verified the saved date on macOS.
@@ -110,7 +111,7 @@ The project will progress incrementally from deterministic Python utilities towa
 - OneDrive is used for backup and recovery, not continuous synchronization.
 - The workbook must never be committed to GitHub.
 - Access to the configured personal workbook is read-only.
-- The local write example uses a fresh fictional workbook, validates the target and date, requires explicit confirmation, and creates a backup before saving.
+- The local write example uses a fresh fictional workbook, validates the target and date, requires explicit confirmation, and rechecks the current due date before creating a backup.
 - Keep the implementation simple and avoid unnecessary infrastructure.
 - Use synthetic data for public examples and tests.
 
@@ -1110,6 +1111,21 @@ expected invalid-date error. PR #62 merged into `main` at `0b2839d`. Both GitHub
 Actions runs passed. A separate macOS run of the 105-test suite is unconfirmed.
 [PR #62](https://github.com/AICloudDataPulse/ai-system-of-record/pull/62) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47702690639) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47702903338)
 
+**Milestone 36 — Detect a due date changed during confirmation**
+
+After the user enters `yes`, the fictional apply command looks up the contact again.
+If the due date differs from the preview, the CLI exits with status 1 and asks the
+user to rerun the preview. It preserves the intervening edit and creates neither a
+backup nor a staged workbook. If the date still matches, the command uses the
+refreshed row and column for the update.
+
+The regression test edited the workbook during the confirmation prompt. It failed
+against the previous implementation and passed with the recheck. All 106 offline
+tests passed in the implementation workspace, and the synthetic example returned its
+four expected results. The developer reported completing local validation on macOS.
+PR #64 merged into `main` at `001a4e1`. Both GitHub Actions runs passed.
+[PR #64](https://github.com/AICloudDataPulse/ai-system-of-record/pull/64) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47704225305) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47704412040)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1165,7 +1181,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–35 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a staged date mismatch, and a permission error during final replacement.
+Milestones 1–36 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a due date changed during confirmation, a staged date mismatch, and a permission error during final replacement.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next increment is open for agreement.
