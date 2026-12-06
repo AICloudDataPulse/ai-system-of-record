@@ -122,3 +122,21 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertFalse(self.path.with_suffix(".pending.xlsx").exists())
         with closing(load_workbook(self.path)) as workbook:
             self.assertEqual(workbook["Contacts"]["D2"].value, datetime(2026, 11, 20))
+
+    def test_reschedule_follows_contact_when_rows_swap_during_confirmation(self):
+        def swap_rows_then_confirm(prompt):
+            with closing(load_workbook(self.path)) as workbook:
+                sheet = workbook["Contacts"]
+                for alex_cell, sam_cell in zip(sheet[2], sheet[3]):
+                    alex_cell.value, sam_cell.value = sam_cell.value, alex_cell.value
+                workbook.save(self.path)
+            return "yes"
+
+        with patch("builtins.input", side_effect=swap_rows_then_confirm):
+            reschedule_apply.run_example("Alex Example", "2026-12-01")
+
+        with closing(load_workbook(self.path)) as workbook:
+            rows = workbook["Contacts"].iter_rows(min_row=2, values_only=True)
+            dates_by_name = {name: due for name, company, action, due in rows}
+        self.assertEqual(dates_by_name["Alex Example"], datetime(2026, 12, 1))
+        self.assertEqual(dates_by_name["Sam Sample"], datetime(2026, 11, 13))
