@@ -14,6 +14,10 @@ def run_example(name, date_text):
     with fictional_workbook() as path:
         preview = preview_reschedule(path, name, date_text)
         print_preview(preview)
+        if preview["current"] == preview["proposed"]:
+            print(f"The follow-up is already due on {preview['current']}.")
+            return
+
         try:
             answer = input("Type yes to apply this change to the temporary fictional workbook: ")
         except EOFError:
