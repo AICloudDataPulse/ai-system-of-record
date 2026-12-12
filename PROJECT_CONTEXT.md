@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-39-status`
+**Current documentation branch:** `docs/milestone-40-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–39 completed and merged into `main`.
+**Status:** Milestones 1–40 completed and merged into `main`.
+Milestone 40 added a controlled error when the staged workbook fails format validation.
 Milestone 39 protected existing backups during fictional workbook rescheduling.
 Milestone 38 added a successful early exit when the requested due date already matches the preview.
 Milestone 37 verified that a confirmed reschedule follows the selected contact when worksheet rows move.
@@ -1172,6 +1173,22 @@ locally on macOS after the merge. PR #70 merged into `main` at `672715b`.
 Both GitHub Actions runs passed.
 [PR #70](https://github.com/AICloudDataPulse/ai-system-of-record/pull/70) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47710395273) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/47710524967)
 
+**Milestone 40 — Handle a corrupt staged workbook**
+
+If reopening the staged fictional workbook raises `BadZipFile` or
+`InvalidFileException`, the CLI exits with status 1 and reports
+“The staged workbook could not be verified. Reschedule cancelled.”
+The regression test reproduced an uncaught `BadZipFile` before the fix.
+It now verifies the error message and exit status, confirms that replacement
+is never attempted and no success message appears, and checks that the
+original and backup remain byte-for-byte unchanged.
+
+All 110 offline tests passed in the implementation workspace, and the synthetic
+example returned its four expected results. The developer reported testing
+locally after the merge. PR #72 merged into `main` at `b809442`.
+Both GitHub Actions runs passed.
+[PR #72](https://github.com/AICloudDataPulse/ai-system-of-record/pull/72) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49012027631) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49012511325)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
@@ -1227,7 +1244,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–39 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a request for the existing due date, a due date changed during confirmation, contact rows swapped during confirmation, an existing backup, a staged date mismatch, and a permission error during final replacement.
+Milestones 1–40 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a request for the existing due date, a due date changed during confirmation, contact rows swapped during confirmation, an existing backup, a staged date mismatch, a corrupt staged workbook, and a permission error during final replacement.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next increment is open for agreement.
