@@ -218,3 +218,36 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.backup.read_bytes(), self.original)
         self.assertNotIn("Verified saved due date:", self.output.getvalue())
+
+    def test_edit_during_staged_verification_stops_replacement(self):
+        locate = reschedule_apply.locate_reschedule
+        edited_bytes = None
+
+        def locate_then_edit(path, name, date_text):
+            nonlocal edited_bytes
+            result = locate(path, name, date_text)
+            if path == self.path.with_suffix(".pending.xlsx"):
+                # Another user changes Sam's next action while Alex is being rescheduled.
+                with closing(load_workbook(self.path)) as workbook:
+                    workbook["Contacts"]["C3"] = "Send meeting notes"
+                    workbook.save(self.path)
+                edited_bytes = self.path.read_bytes()
+            return result
+
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
+        with (
+            patch("sys.argv", args),
+            patch("builtins.input", return_value="yes"),
+            patch.object(reschedule_apply, "locate_reschedule", side_effect=locate_then_edit),
+            patch("pathlib.Path.replace", autospec=True) as replace,
+            redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit) as failure,
+        ):
+            reschedule_apply.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(errors.getvalue(), "The workbook changed. Run the preview again.\n")
+        replace.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), edited_bytes)
+        self.assertEqual(self.backup.read_bytes(), self.original)
+        self.assertNotIn("Verified saved due date:", self.output.getvalue())
