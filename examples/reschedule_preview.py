@@ -1,54 +1,14 @@
 """Preview a follow-up date change locally, using fictional contacts by default."""
 
 import argparse
-from contextlib import closing, nullcontext
-from datetime import date, datetime
+from contextlib import nullcontext
 from zipfile import BadZipFile
 
-from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from examples.followup_response import fictional_workbook
-from networking.followups import get_contact_rows_and_columns, get_workbook_path, parse_followup_date
-
-
-def locate_reschedule(path, name, proposed_date):
-    """Return the validated preview and its one-based worksheet coordinates."""
-    name = name.strip()
-    if not name:
-        raise ValueError("Provide a contact name.")
-    new_date = parse_followup_date(proposed_date)
-    match = None
-    with closing(load_workbook(path, read_only=True, data_only=True)) as workbook:
-        rows, columns = get_contact_rows_and_columns(workbook)
-        with closing(rows):
-            for row_number, row in enumerate(rows, start=2):
-                candidate = row[columns["Name"]]
-                if not isinstance(candidate, str) or candidate.strip().casefold() != name.casefold():
-                    continue
-                if match is not None:
-                    raise ValueError("Multiple contacts match that name.")
-                match = row
-                matched_row = row_number
-
-    if match is None:
-        raise ValueError("No contact matches that name.")
-    current = match[columns["Follow-up Due"]]
-    if isinstance(current, datetime):
-        current = current.date()
-    if current is not None and not isinstance(current, date):
-        raise ValueError("The contact's current due date is invalid.")
-    preview = {
-        "contact": match[columns["Name"]],
-        "current": current,
-        "proposed": new_date,
-    }
-    return preview, matched_row, columns["Follow-up Due"] + 1
-
-
-def preview_reschedule(path, name, proposed_date):
-    preview, _, _ = locate_reschedule(path, name, proposed_date)
-    return preview
+from networking.followups import get_workbook_path
+from networking.reschedule import preview_reschedule
 
 
 def print_preview(preview):

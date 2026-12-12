@@ -7,6 +7,7 @@ from unittest.mock import patch
 from openpyxl import load_workbook
 
 from examples import reschedule_apply
+from networking import reschedule
 from examples.followup_response import fictional_workbook
 
 
@@ -51,10 +52,12 @@ class RescheduleApplyTests(unittest.TestCase):
 
     def test_backup_failure_stops_before_edit(self):
         with patch("builtins.input", return_value="yes"), \
-             patch.object(reschedule_apply, "copyfileobj", side_effect=OSError), \
-             patch.object(reschedule_apply, "load_workbook") as edit, self.assertRaises(OSError):
+             patch.object(reschedule, "copyfileobj", side_effect=OSError), \
+             patch.object(reschedule, "load_workbook", wraps=load_workbook) as loader, self.assertRaises(OSError):
             reschedule_apply.run_example("Alex Example", "2026-12-01")
-        edit.assert_not_called()
+        self.assertTrue(loader.called)
+        for call in loader.call_args_list:
+            self.assertTrue(call.kwargs.get("read_only"))
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertFalse(self.backup.exists())
 
@@ -220,7 +223,7 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertNotIn("Verified saved due date:", self.output.getvalue())
 
     def test_edit_during_staged_verification_stops_replacement(self):
-        locate = reschedule_apply.locate_reschedule
+        locate = reschedule.locate_reschedule
         edited_bytes = None
 
         def locate_then_edit(path, name, date_text):
@@ -238,7 +241,7 @@ class RescheduleApplyTests(unittest.TestCase):
         with (
             patch("sys.argv", args),
             patch("builtins.input", return_value="yes"),
-            patch.object(reschedule_apply, "locate_reschedule", side_effect=locate_then_edit),
+            patch.object(reschedule, "locate_reschedule", side_effect=locate_then_edit),
             patch("pathlib.Path.replace", autospec=True) as replace,
             redirect_stderr(io.StringIO()) as errors,
             self.assertRaises(SystemExit) as failure,

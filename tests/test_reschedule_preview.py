@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from openpyxl import Workbook
 
-from examples.reschedule_preview import preview_reschedule
+from networking.reschedule import preview_reschedule
 
 
 class ReschedulePreviewTests(unittest.TestCase):
