@@ -308,10 +308,38 @@ open "$HOME/networking-sandbox.backup.xlsx"
 ```
 
 Alex’s due date should be December 1 in the sandbox and November 14 in the
-backup. Sam’s date should remain November 13 in both. The backup blocks
-another change to the same workbook. For a fresh experiment choose a new
-filename and run setup again. Keep any existing backup or pending file for
-inspection if an operation fails.
+backup. Sam’s date should remain November 13 in both.
+
+### Save another change and recover a prior version
+
+Keep the same sandbox setting. If you already completed the first update,
+skip setup. Close both workbooks in Excel before continuing.
+
+```bash
+python -m examples.reschedule_apply --sandbox --name "Alex Example" --date 2026-12-02
+```
+
+Enter `yes`. Each confirmed change saves the previous workbook alongside the
+sandbox. Backup 1 keeps its original `.backup.xlsx` name. Later backups use
+`.backup-2.xlsx`, `.backup-3.xlsx` and so on. The command prints the backup
+number on success. Keep these files in place. A failed update can also leave
+a backup or pending file for inspection. No backups are automatically deleted.
+
+For a sandbox with exactly the two successful updates above, recover the
+December 1 version from backup 2. Substitute the desired number if your
+sandbox has a different history.
+
+```bash
+python -m examples.restore_sandbox --backup 2
+open "$HOME/networking-sandbox.restored-2.xlsx"
+```
+
+Recovery checks the fictional marker, creates a separate copy and verifies its
+bytes against the selected backup. It works even if the active workbook is
+missing. It leaves the active workbook and backup unchanged and refuses to
+overwrite an existing recovery copy. To continue from the recovered version,
+inspect it first, close Excel and point `NETWORKING_SANDBOX_WORKBOOK` at that
+copy. Backup and pending filenames are reserved.
 
 Only use workbooks created by the setup command. The marker helps prevent
 accidental selection of unrelated files. It does not authenticate a workbook

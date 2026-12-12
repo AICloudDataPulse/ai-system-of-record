@@ -43,10 +43,23 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(self.backup.read_bytes(), original)
         saved = self.path.read_bytes()
         self.assertIn("already due on 2026-12-01", self.apply("").stdout)
-        conflict = self.apply("yes\n", date="2026-12-02", status=1)
-        self.assertIn("A backup already exists", conflict.stderr)
-        self.assertEqual(self.path.read_bytes(), saved)
+        second = self.path.with_suffix(".backup-2.xlsx")
+        self.assertFalse(second.exists())
+        self.apply("no\n", date="2026-12-02")
+        self.assertFalse(second.exists())
+        result = self.apply("yes\n", date="2026-12-02")
+        self.assertIn("Backup number: 2", result.stdout)
+        self.assertEqual(second.read_bytes(), saved)
         self.assertEqual(self.backup.read_bytes(), original)
+        latest = self.path.read_bytes()
+        self.assertNotEqual(latest, saved)
+        for number, expected in ((1, original), (2, saved)):
+            self.command("restore_sandbox", "--backup", str(number))
+            restored = self.path.with_suffix(f".restored-{number}.xlsx")
+            self.assertEqual(restored.read_bytes(), expected)
+        self.assertEqual(self.path.read_bytes(), latest)
+        self.assertEqual(self.backup.read_bytes(), original)
+        self.assertEqual(second.read_bytes(), saved)
 
     def test_creation_conflict_cancellation_and_default_mode_preserve_sandbox(self):
         self.command("create_sandbox")
@@ -103,3 +116,52 @@ class SandboxTests(unittest.TestCase):
                 run_example("Alex Example", "2026-12-01", sandbox=True)
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertFalse(self.backup.exists())
+
+    def test_recovery_with_missing_current_workbook_never_overwrites_existing_copy(self):
+        self.command("create_sandbox")
+        original = self.path.read_bytes()
+        self.path.rename(self.backup)
+        self.command("restore_sandbox", "--backup", "1")
+        recovered = self.path.with_suffix(".restored-1.xlsx")
+        self.assertEqual(recovered.read_bytes(), original)
+        recovered.write_bytes(b"keep this file")
+        self.command("restore_sandbox", "--backup", "1", status=1)
+        self.assertEqual(recovered.read_bytes(), b"keep this file")
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.backup.read_bytes(), original)
+
+    def test_invalid_missing_corrupt_and_unmarked_backups_are_rejected(self):
+        for number in ("0", "-1", "1"):
+            self.command("restore_sandbox", "--backup", number, status=1)
+        for data in (b"damaged", self.original):
+            self.backup.write_bytes(data)
+            self.command("restore_sandbox", "--backup", "1", status=1)
+            self.assertEqual(self.backup.read_bytes(), data)
+        self.assertEqual(list(self.path.parent.iterdir()), [self.backup])
+
+    def test_personal_paths_are_protected_for_numbered_backups_and_recovery(self):
+        self.command("create_sandbox")
+        self.apply("yes\n")
+        saved = self.path.read_bytes()
+        second = self.path.with_suffix(".backup-2.xlsx")
+        with patch.dict(os.environ, {"NETWORKING_WORKBOOK": str(second)}):
+            self.apply("yes\n", date="2026-12-02", status=1)
+        self.assertFalse(second.exists())
+        recovered = self.path.with_suffix(".restored-1.xlsx")
+        with patch.dict(os.environ, {"NETWORKING_WORKBOOK": str(recovered)}):
+            self.command("restore_sandbox", "--backup", "1", status=1)
+        self.assertFalse(recovered.exists())
+        self.assertEqual(self.path.read_bytes(), saved)
+
+    def test_backup_numbers_skip_gaps_and_never_overwrite_an_existing_file(self):
+        self.command("create_sandbox")
+        original = self.path.read_bytes()
+        existing = self.path.with_suffix(".backup-3.xlsx")
+        existing.write_bytes(b"earlier backup")
+        result = self.apply("yes\n")
+        self.assertIn("Backup number: 4", result.stdout)
+        self.assertEqual(existing.read_bytes(), b"earlier backup")
+        self.assertEqual(self.path.with_suffix(".backup-4.xlsx").read_bytes(), original)
+        with patch.dict(os.environ, {"NETWORKING_SANDBOX_WORKBOOK": str(existing)}):
+            with self.assertRaises(ValueError):
+                sandbox_path()

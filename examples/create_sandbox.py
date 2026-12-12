@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
@@ -22,28 +23,38 @@ def sandbox_path():
     if path.is_symlink():
         raise ValueError("The sandbox workbook cannot be a symbolic link.")
 
+    if re.search(r"\.(backup(-[0-9]+)?|pending)\.xlsx$", path.name, re.IGNORECASE):
+        raise ValueError("Choose a sandbox filename separate from backup and pending files.")
+    check_personal_paths(path, path.with_suffix(".backup.xlsx"), path.with_suffix(".pending.xlsx"))
+    return path.resolve()
+
+
+def check_personal_paths(*targets):
     personal = os.environ.get("NETWORKING_WORKBOOK")
     if personal and personal.strip():
         protected = Path(personal).resolve()
-        for target in (path, path.with_suffix(".backup.xlsx"), path.with_suffix(".pending.xlsx")):
+        for target in targets:
             if target.resolve() == protected or (
                 target.exists() and protected.exists() and target.samefile(protected)
             ):
                 raise ValueError("The sandbox must be separate from the personal workbook.")
-    return path.resolve()
 
 
 def validated_sandbox():
     path = sandbox_path()
     if not path.is_file():
         raise ValueError("Create the sandbox first with python -m examples.create_sandbox.")
+    check_marker(path)
+    return path
+
+
+def check_marker(source):
     try:
-        with closing(load_workbook(path, read_only=True)) as workbook:
+        with closing(load_workbook(source, read_only=True)) as workbook:
             if workbook.properties.identifier != MARKER:
                 raise ValueError("This workbook is not a fictional sandbox.")
     except (BadZipFile, KeyError) as error:
         raise ValueError("Cannot read the fictional sandbox.") from error
-    return path
 
 
 def main():
