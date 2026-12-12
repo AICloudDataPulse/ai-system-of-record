@@ -25,6 +25,7 @@ def create_backup(path):
         except OSError:
             backup.unlink()
             raise
+    return backup
 
 
 def run_example(name, date_text):
@@ -47,7 +48,7 @@ def run_example(name, date_text):
         if refreshed["current"] != preview["current"]:
             raise ValueError("The due date changed. Run the preview again.")
 
-        create_backup(path)
+        backup = create_backup(path)
         staged = path.with_suffix(".pending.xlsx")
         with closing(load_workbook(path)) as workbook:
             workbook["Contacts"].cell(row, column).value = preview["proposed"]
@@ -66,6 +67,9 @@ def run_example(name, date_text):
             ) from error
         if saved["current"] != preview["proposed"]:
             raise ValueError("The saved due date failed verification.")
+        # This detects intervening edits but cannot lock out a writer during replacement.
+        if backup.read_bytes() != path.read_bytes():
+            raise ValueError("The workbook changed. Run the preview again.")
         staged.replace(path)
         print(f"Verified saved due date: {saved['current']}")
         print("The fictional workbook and its backup are temporary.")
