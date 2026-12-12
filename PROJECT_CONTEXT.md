@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-40-status`
+**Current documentation branch:** `docs/milestone-41-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–40 completed and merged into `main`.
+**Status:** Milestones 1–41 completed and merged into `main`.
+Milestone 41 protected existing staged workbooks during fictional rescheduling.
 Milestone 40 added a controlled error when the staged workbook fails format validation.
 Milestone 39 protected existing backups during fictional workbook rescheduling.
 Milestone 38 added a successful early exit when the requested due date already matches the preview.
@@ -115,7 +116,7 @@ The project will progress incrementally from deterministic Python utilities towa
 - OneDrive is used for backup and recovery, not continuous synchronization.
 - The workbook must never be committed to GitHub.
 - Access to the configured personal workbook is read-only.
-- The local write example uses a fresh fictional workbook, validates the target and date, requires explicit confirmation, and rechecks the current due date before creating a backup. Backup creation is exclusive so an earlier recovery point is preserved.
+- The local write example uses a fresh fictional workbook, validates the target and date, requires explicit confirmation, and rechecks the current due date before creating a backup. The command creates both the backup and staged files exclusively to preserve existing files.
 - Keep the implementation simple and avoid unnecessary infrastructure.
 - Use synthetic data for public examples and tests.
 
@@ -1189,12 +1190,29 @@ locally after the merge. PR #72 merged into `main` at `b809442`.
 Both GitHub Actions runs passed.
 [PR #72](https://github.com/AICloudDataPulse/ai-system-of-record/pull/72) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49012027631) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49012511325)
 
+**Milestone 41 — Preserve an existing staged workbook**
+
+After creating the backup, the fictional rescheduling command opens the
+`.pending.xlsx` file for exclusive creation and passes the open stream to
+`openpyxl`. If the file already exists, the CLI exits with status 1 and reports
+“A staged workbook already exists. Reschedule cancelled.”
+
+The regression test failed before the fix. It now verifies that the original
+and existing staged file retain their bytes, the new backup matches the
+original, and the command skips replacement and the success message.
+
+All 111 offline tests passed in the implementation workspace. The synthetic
+example returned its four expected results. The developer reported testing
+locally after the merge. PR #74 merged into `main` at `c8d9117`.
+Both GitHub Actions runs passed.
+[PR #74](https://github.com/AICloudDataPulse/ai-system-of-record/pull/74) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49014428668) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49015925984)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
 2. Confirm the documentation merge's push-to-main CI run succeeds.
 3. Synchronize local `main` after the documentation merge.
-4. Agree on the next small increment before implementation.
+4. Discuss proposed Milestone 42 before implementation. Compare the original workbook with the backup immediately before replacement to detect intervening edits. This check leaves a brief window for changes between comparison and replacement.
 
 Complete and validate each increment before starting the next.
 Keep personal workbook data and local configuration out of Git.
@@ -1244,7 +1262,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–40 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a request for the existing due date, a due date changed during confirmation, contact rows swapped during confirmation, an existing backup, a staged date mismatch, a corrupt staged workbook, and a permission error during final replacement.
+Milestones 1–41 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. On fictional data, the apply tests cover a successful reschedule, a request for the existing due date, a due date changed during confirmation, contact rows swapped during confirmation, an existing backup, an existing staged workbook, a staged date mismatch, a corrupt staged workbook, and a permission error during final replacement.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next increment is open for agreement.
