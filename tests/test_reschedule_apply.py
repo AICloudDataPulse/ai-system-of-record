@@ -83,6 +83,27 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertEqual(self.backup.read_bytes(), self.original)
         self.assertNotIn("Verified saved due date:", self.output.getvalue())
 
+    def test_corrupt_staged_workbook_stops_before_replacement(self):
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
+        with (
+            patch("sys.argv", args),
+            patch("builtins.input", return_value="yes"),
+            patch("openpyxl.workbook.workbook.Workbook.save",
+                  side_effect=lambda staged: staged.write_bytes(b"invalid workbook")),
+            patch("pathlib.Path.replace", autospec=True) as replace,
+            redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit) as failure,
+        ):
+            reschedule_apply.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(errors.getvalue(),
+                         "The staged workbook could not be verified. Reschedule cancelled.\n")
+        replace.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.backup.read_bytes(), self.original)
+        self.assertNotIn("Verified saved due date:", self.output.getvalue())
+
     def test_replacement_failure_reports_error_and_preserves_original_and_backup(self):
         args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
         with (
