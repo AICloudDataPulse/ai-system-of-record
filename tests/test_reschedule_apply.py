@@ -71,7 +71,7 @@ class RescheduleApplyTests(unittest.TestCase):
         with (
             patch("builtins.input", return_value="yes"),
             patch("openpyxl.workbook.workbook.Workbook.save",
-                  side_effect=lambda staged: staged.write_bytes(self.original)),
+                  side_effect=lambda stream: stream.write(self.original)),
             patch("pathlib.Path.replace", autospec=True) as replace,
             self.assertRaises(ValueError) as failure,
         ):
@@ -89,7 +89,7 @@ class RescheduleApplyTests(unittest.TestCase):
             patch("sys.argv", args),
             patch("builtins.input", return_value="yes"),
             patch("openpyxl.workbook.workbook.Workbook.save",
-                  side_effect=lambda staged: staged.write_bytes(b"invalid workbook")),
+                  side_effect=lambda stream: stream.write(b"invalid workbook")),
             patch("pathlib.Path.replace", autospec=True) as replace,
             redirect_stderr(io.StringIO()) as errors,
             self.assertRaises(SystemExit) as failure,
@@ -196,3 +196,25 @@ class RescheduleApplyTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), self.original)
         self.assertEqual(self.backup.read_bytes(), previous_backup)
         self.assertFalse(self.path.with_suffix(".pending.xlsx").exists())
+
+    def test_existing_staged_workbook_stops_reschedule_without_overwriting(self):
+        staged = self.path.with_suffix(".pending.xlsx")
+        previous = b"earlier pending update"
+        staged.write_bytes(previous)
+        args = ["reschedule_apply", "--name", "Alex Example", "--date", "2026-12-01"]
+        with (
+            patch("sys.argv", args),
+            patch("builtins.input", return_value="yes"),
+            patch("pathlib.Path.replace", autospec=True) as replace,
+            redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit) as failure,
+        ):
+            reschedule_apply.main()
+
+        self.assertEqual(failure.exception.code, 1)
+        self.assertEqual(errors.getvalue(), "A staged workbook already exists. Reschedule cancelled.\n")
+        replace.assert_not_called()
+        self.assertEqual(staged.read_bytes(), previous)
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.backup.read_bytes(), self.original)
+        self.assertNotIn("Verified saved due date:", self.output.getvalue())

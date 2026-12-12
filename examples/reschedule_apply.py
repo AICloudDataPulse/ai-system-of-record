@@ -51,7 +51,12 @@ def run_example(name, date_text):
         staged = path.with_suffix(".pending.xlsx")
         with closing(load_workbook(path)) as workbook:
             workbook["Contacts"].cell(row, column).value = preview["proposed"]
-            workbook.save(staged)
+            try:
+                destination = staged.open("xb")
+            except FileExistsError as error:
+                raise ValueError("A staged workbook already exists. Reschedule cancelled.") from error
+            with destination:
+                workbook.save(destination)
 
         try:
             saved, _, _ = locate_reschedule(staged, name, date_text)
