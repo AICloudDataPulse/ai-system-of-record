@@ -1,12 +1,23 @@
 """Apply a confirmed date change to a fictional workbook, temporary by default."""
 
 import argparse
+import re
 from contextlib import nullcontext
 
-from examples.create_sandbox import validated_sandbox
+from examples.create_sandbox import check_personal_paths, validated_sandbox
 from examples.followup_response import fictional_workbook
 from examples.reschedule_preview import print_preview
-from networking.reschedule import apply_reschedule, preview_reschedule
+from networking.reschedule import apply_reschedule, backup_path, preview_reschedule
+
+
+def next_backup_number(path):
+    pattern = re.compile(re.escape(path.stem) + r"\.backup(?:-([0-9]+))?\.xlsx", re.IGNORECASE)
+    highest = 0
+    for entry in path.parent.iterdir():
+        match = pattern.fullmatch(entry.name)
+        if match:
+            highest = max(highest, int(match[1] or 1))
+    return highest + 1
 
 
 def run_example(name, date_text, *, sandbox=False):
@@ -28,10 +39,13 @@ def run_example(name, date_text, *, sandbox=False):
 
         if sandbox and validated_sandbox() != path:
             raise ValueError("The sandbox path changed. Run the preview again.")
-        saved_date = apply_reschedule(path, preview, confirmed=True)
+        number = next_backup_number(path) if sandbox else 1
+        if sandbox:
+            check_personal_paths(backup_path(path, number))
+        saved_date = apply_reschedule(path, preview, confirmed=True, backup_number=number)
         print(f"Verified saved due date: {saved_date}")
         if sandbox:
-            print("The sandbox workbook and its backup are saved on disk.")
+            print(f"Backup number: {number}")
         else:
             print("The fictional workbook and its backup are temporary.")
 

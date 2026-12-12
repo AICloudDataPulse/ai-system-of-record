@@ -50,8 +50,15 @@ def preview_reschedule(path, name, proposed_date):
     return preview
 
 
-def _create_backup(path):
-    backup = path.with_suffix(".backup.xlsx")
+def backup_path(path, number):
+    """Keep the original filename for the first recovery point."""
+    if type(number) is not int or number < 1:
+        raise ValueError("Choose a positive backup number.")
+    return path.with_suffix(".backup.xlsx" if number == 1 else f".backup-{number}.xlsx")
+
+
+def _create_backup(path, number):
+    backup = backup_path(path, number)
     with path.open("rb") as source:
         try:
             destination = backup.open("xb")
@@ -66,7 +73,7 @@ def _create_backup(path):
     return backup
 
 
-def apply_reschedule(path, preview, *, confirmed):
+def apply_reschedule(path, preview, *, confirmed, backup_number=1):
     """Apply a confirmed preview and return the verified date.
 
     The caller owns workbook selection and user confirmation. Pass only an
@@ -84,7 +91,7 @@ def apply_reschedule(path, preview, *, confirmed):
     if refreshed["current"] == refreshed["proposed"]:
         return refreshed["current"]
 
-    backup = _create_backup(path)
+    backup = _create_backup(path, backup_number)
     staged = path.with_suffix(".pending.xlsx")
     with closing(load_workbook(path)) as workbook:
         workbook["Contacts"].cell(row, column).value = refreshed["proposed"]
