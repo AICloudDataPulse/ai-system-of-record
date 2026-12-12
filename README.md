@@ -1,8 +1,8 @@
 # AI System of Record
 
 A small Python project exploring secure, controlled integration between AI
-assistants and external systems of record. The current capability is a
-deterministic, read-only query of a local networking Excel workbook.
+assistants and external systems of record. Personal workbook access is
+read-only. Local rescheduling examples can update fictional workbooks.
 
 Enter a date in the local CLI or use the opt-in OpenAI example to ask who is
 due on or through a date. Both routes use the same read-only query.
@@ -282,8 +282,41 @@ Review the contact and dates, then type `yes` to confirm. Any other input or
 end of input cancels the change. The example backs up the original, saves the
 new date to a staging file, reopens it to verify the date, and replaces the
 temporary workbook. The workbook and backup are removed when the example exits.
-Each run starts with fresh fictional contacts, even when `NETWORKING_WORKBOOK`
+By default, each run starts with fresh fictional contacts, even when `NETWORKING_WORKBOOK`
 is set.
+
+### Keep a fictional workbook for inspection in Excel
+
+Choose a new file in a trusted local directory outside the repository. Leave
+`NETWORKING_WORKBOOK` unchanged. From the repository root with the virtual
+environment active, run the following commands on macOS.
+
+```bash
+export NETWORKING_SANDBOX_WORKBOOK="$HOME/networking-sandbox.xlsx"
+python -m examples.create_sandbox
+python -m examples.reschedule_apply --sandbox --name "Alex Example" --date 2026-12-01
+```
+
+The setup command creates a marked workbook with Alex Example and Sam Sample.
+It refuses to overwrite an existing file. Keep Excel closed during the update.
+Check the preview and type `yes` to save, or press Return to cancel.
+After a successful save, open the files in Excel.
+
+```bash
+open "$NETWORKING_SANDBOX_WORKBOOK"
+open "$HOME/networking-sandbox.backup.xlsx"
+```
+
+Alex’s due date should be December 1 in the sandbox and November 14 in the
+backup. Sam’s date should remain November 13 in both. The backup blocks
+another change to the same workbook. For a fresh experiment choose a new
+filename and run setup again. Keep any existing backup or pending file for
+inspection if an operation fails.
+
+Only use workbooks created by the setup command. The marker helps prevent
+accidental selection of unrelated files. It does not authenticate a workbook
+or lock it against concurrent edits. Keep personal data out of the sandbox.
+Without `--sandbox`, the apply command still uses a temporary workbook.
 
 ## Run the tests
 
