@@ -1,31 +1,10 @@
 """Apply a confirmed date change to a temporary fictional workbook."""
 
 import argparse
-from contextlib import closing
-from shutil import copyfileobj
-from zipfile import BadZipFile
-
-from openpyxl import load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
 
 from examples.followup_response import fictional_workbook
-from examples.reschedule_preview import locate_reschedule, preview_reschedule, print_preview
-
-
-def create_backup(path):
-    backup = path.with_suffix(".backup.xlsx")
-    with path.open("rb") as source:
-        try:
-            destination = backup.open("xb")
-        except FileExistsError as error:
-            raise ValueError("A backup already exists. Reschedule cancelled.") from error
-        try:
-            with destination:
-                copyfileobj(source, destination)
-        except OSError:
-            backup.unlink()
-            raise
-    return backup
+from examples.reschedule_preview import print_preview
+from networking.reschedule import apply_reschedule, preview_reschedule
 
 
 def run_example(name, date_text):
@@ -44,34 +23,8 @@ def run_example(name, date_text):
             print("Cancelled.")
             return
 
-        refreshed, row, column = locate_reschedule(path, name, date_text)
-        if refreshed["current"] != preview["current"]:
-            raise ValueError("The due date changed. Run the preview again.")
-
-        backup = create_backup(path)
-        staged = path.with_suffix(".pending.xlsx")
-        with closing(load_workbook(path)) as workbook:
-            workbook["Contacts"].cell(row, column).value = preview["proposed"]
-            try:
-                destination = staged.open("xb")
-            except FileExistsError as error:
-                raise ValueError("A staged workbook already exists. Reschedule cancelled.") from error
-            with destination:
-                workbook.save(destination)
-
-        try:
-            saved, _, _ = locate_reschedule(staged, name, date_text)
-        except (BadZipFile, InvalidFileException) as error:
-            raise ValueError(
-                "The staged workbook could not be verified. Reschedule cancelled."
-            ) from error
-        if saved["current"] != preview["proposed"]:
-            raise ValueError("The saved due date failed verification.")
-        # This detects intervening edits but cannot lock out a writer during replacement.
-        if backup.read_bytes() != path.read_bytes():
-            raise ValueError("The workbook changed. Run the preview again.")
-        staged.replace(path)
-        print(f"Verified saved due date: {saved['current']}")
+        saved_date = apply_reschedule(path, preview, confirmed=True)
+        print(f"Verified saved due date: {saved_date}")
         print("The fictional workbook and its backup are temporary.")
 
 
