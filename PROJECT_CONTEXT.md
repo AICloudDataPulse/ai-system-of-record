@@ -2,10 +2,11 @@
 
 **Repository:** `AICloudDataPulse/ai-system-of-record`  
 **Stable branch:** `main`
-**Current documentation branch:** `docs/milestone-44-status`
+**Current documentation branch:** `docs/milestone-45-status`
 **Active feature development:** None. The next increment is open for agreement.
 **Development environment:** macOS, VS Code, Python 3.12.3
-**Status:** Milestones 1–44 completed and merged into `main`.
+**Status:** Milestones 1–45 completed and merged into `main`.
+Milestone 45 added numbered sandbox backups and verified recovery copies.
 Milestone 44 added opt-in persistent updates to a fictional sandbox workbook.
 Milestone 43 moved preview and update logic into `networking/reschedule.py`.
 Milestone 42 added a final check for workbook edits before replacement.
@@ -251,7 +252,7 @@ invalid date.
 ### Rescheduling
 
 `networking/reschedule.py` provides `preview_reschedule(path, name, proposed_date)`
-and `apply_reschedule(path, preview, *, confirmed)`. The caller selects an
+and `apply_reschedule(path, preview, *, confirmed, backup_number=1)`. The caller selects an
 authorized workbook and obtains confirmation. The module reads no environment
 configuration and performs no console I/O. Applying a change requires the
 Boolean value `True`, rechecks the preview and returns the verified date.
@@ -271,8 +272,18 @@ The CLI checks the sandbox path and workbook marker before preview and after
 confirmation. It rejects collisions with the personal workbook, including
 aliases and the backup and staging paths. The marker helps prevent accidental
 selection of unrelated workbooks. It provides no authentication or file locking.
-A successful update leaves the sandbox and its backup on disk. An existing
-backup blocks another change. Use a fresh sandbox filename for another trial.
+Each persistent update saves the previous workbook. Backup 1 keeps the
+`.backup.xlsx` filename. The CLI chooses one above the highest existing
+backup number for later changes, such as `.backup-2.xlsx`. Exclusive creation
+protects existing files. A failed update can leave a backup or pending file.
+The CLI does not automatically prune backups.
+
+Run `python -m examples.restore_sandbox --backup 2` to recover backup 2
+into a separate `.restored-2.xlsx` file. Recovery checks the fictional marker
+and compares the saved copy byte-for-byte with the selected backup. It works
+even if the active sandbox is missing and refuses to overwrite an existing
+recovery copy. To continue from a recovered version, inspect it first and
+point `NETWORKING_SANDBOX_WORKBOOK` at the copy.
 
 ### Date validation and testing
 
@@ -1282,12 +1293,25 @@ The developer reported testing locally after the merge. PR #80 merged into
 `main` at `13948dd`. Both GitHub Actions runs passed.
 [PR #80](https://github.com/AICloudDataPulse/ai-system-of-record/pull/80) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49025822560) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49026245957)
 
+**Milestone 45 — Numbered sandbox backups and recovery**
+
+The two-update regression test reproduced the earlier backup conflict before
+implementation. All 125 offline tests passed after the change, and the synthetic
+query example returned its four expected results. Reopening the files in Python
+confirmed Alex Example’s due date was `2026-11-14` in backup 1, `2026-12-01` in
+backup 2 and its recovery copy, and `2026-12-02` in the active sandbox.
+Sam Sample retained `2026-11-13` in all four files.
+
+The developer reported testing locally after the merge. PR #82 merged into
+`main` at `e56eaad`. Both GitHub Actions runs passed.
+[PR #82](https://github.com/AICloudDataPulse/ai-system-of-record/pull/82) · [PR validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49037154301) · [Post-merge validation](https://github.com/AICloudDataPulse/ai-system-of-record/actions/runs/49037451512)
+
 ## 6. Next development tasks
 
 1. Review this documentation status update and its CI result, then merge.
 2. Confirm the documentation merge's push-to-main CI run succeeds.
 3. Synchronize local `main` after the documentation merge.
-4. Agree on the scope of proposed Milestone 45. Consider unique backups for successive sandbox updates and verify restoration using fictional data.
+4. Agree on the scope of proposed Milestone 46. Validate preservation of unrelated records, worksheets, formulas and formatting using a representative fictional workbook.
 
 Complete and validate each increment before starting the next.
 Keep personal workbook data and local configuration out of Git.
@@ -1300,7 +1324,7 @@ Read Excel records and support queries.
 
 **Phase 2 — Controlled updates**
 
-Milestone 30 delivered the read-only preview on fictional data. Milestone 31 added opt-in previews against the configured workbook. Milestone 33 delivered a confirmed write with backup and saved-date verification on fictional data. Milestone 44 added a persistent fictional sandbox. The configured personal workbook remains read-only.
+Milestone 30 delivered the read-only preview on fictional data. Milestone 31 added opt-in previews against the configured workbook. Milestone 33 delivered a confirmed write with backup and saved-date verification on fictional data. Milestone 44 added a persistent fictional sandbox. Milestone 45 added numbered backups and recovery to a separate file. The configured personal workbook remains read-only.
 
 **Phase 3 — AI integration**
 
@@ -1337,7 +1361,7 @@ Introduce audit trails, authorization boundaries, error recovery, and operationa
 
 ## 9. Current stopping point
 
-Milestones 1–44 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. The apply CLI supports temporary and persistent fictional workbooks. The apply tests cover a successful reschedule, a request for the existing due date, a due date changed during confirmation, contact rows swapped during confirmation, an existing backup, an existing staged workbook, a staged date mismatch, a corrupt staged workbook, an intervening edit to another contact, and a permission error during final replacement.
+Milestones 1–45 are on protected `main`. The configured personal workbook supports both the deterministic CLI and an opt-in natural-language question. The local CLI also previews a proposed follow-up date for a uniquely matched contact. The apply CLI supports temporary and persistent fictional workbooks. Persistent sandbox tests cover successive updates and recovery from numbered backups. The apply tests cover a successful reschedule, a request for the existing due date, a due date changed during confirmation, contact rows swapped during confirmation, an existing backup, an existing staged workbook, a staged date mismatch, a corrupt staged workbook, an intervening edit to another contact, and a permission error during final replacement.
 
 Review and merge this documentation update, then verify its post-merge CI
 as described in section 6. The next increment is open for agreement.
