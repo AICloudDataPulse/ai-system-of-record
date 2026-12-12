@@ -3,8 +3,10 @@
 import argparse
 from contextlib import closing
 from shutil import copyfileobj
+from zipfile import BadZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from examples.followup_response import fictional_workbook
 from examples.reschedule_preview import locate_reschedule, preview_reschedule, print_preview
@@ -51,7 +53,12 @@ def run_example(name, date_text):
             workbook["Contacts"].cell(row, column).value = preview["proposed"]
             workbook.save(staged)
 
-        saved, _, _ = locate_reschedule(staged, name, date_text)
+        try:
+            saved, _, _ = locate_reschedule(staged, name, date_text)
+        except (BadZipFile, InvalidFileException) as error:
+            raise ValueError(
+                "The staged workbook could not be verified. Reschedule cancelled."
+            ) from error
         if saved["current"] != preview["proposed"]:
             raise ValueError("The saved due date failed verification.")
         staged.replace(path)
